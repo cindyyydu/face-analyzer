@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>臉部長度與寬度測量與臉型分析 | AI Facial Measurement</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=2">
+</head>
+<body>
+    <div class="background-blobs">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+    </div>
+
+    <main class="container">
+        <header>
+            <h1>臉部長度與寬度測量與臉型分析</h1>
+            <p>上傳一張包含清晰正面臉部與眼睛的照片，我們將透過 AI 與虹膜比例為您計算出臉部長度與寬度，並分析您的臉型與髮型建議。</p>
+        </header>
+
+        <section class="glass-panel main-content">
+            <div id="dropzone" class="dropzone">
+                <div class="dropzone-content">
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="17 8 12 3 7 8"></polyline>
+                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                    </svg>
+                    <p>點擊上傳或拖曳照片至此處</p>
+                    <span class="sub-text">支援 JPG, PNG 格式</span>
+                </div>
+                <input type="file" id="fileInput" accept="image/jpeg, image/png" hidden>
+            </div>
+
+            <div id="workspace" class="workspace hidden">
+                <div class="image-container">
+                    <img id="sourceImage" src="" alt="Uploaded Face">
+                    <canvas id="overlayCanvas"></canvas>
+                    <div id="loadingOverlay" class="loading-overlay">
+                        <div class="spinner"></div>
+                        <p>AI 正在分析特徵點...</p>
+                    </div>
+                </div>
+
+                <div class="result-panel">
+                    <div class="tabs-container" style="display: flex; gap: 0.5rem; margin-bottom: 1rem;">
+                        <button class="tab-btn active" data-tab="tab-measure" style="flex: 1; padding: 0.75rem; border: none; border-radius: 8px; background: var(--accent); color: white; font-weight: 600; cursor: pointer; transition: 0.3s;">📏 測量結果</button>
+                        <button class="tab-btn" data-tab="tab-shape" style="flex: 1; padding: 0.75rem; border: none; border-radius: 8px; background: rgba(255,255,255,0.1); color: white; font-weight: 600; cursor: pointer; transition: 0.3s;">✨ 臉型與髮型</button>
+                    </div>
+                    
+                    <div id="tab-measure" class="tab-content active" style="display: block;">
+                        <div class="result-card">
+                            <div class="result-item">
+                                <span class="label">推算臉部長度 (上下)</span>
+                                <span class="value" id="faceLengthResult">-- cm</span>
+                                <span class="sub-value">髮際線頂端 - 下巴底端 (Gnathion)</span>
+                            </div>
+                            <div class="result-item" style="margin-top: 1rem;">
+                                <span class="label">推算臉部寬度 (左右)</span>
+                                <span class="value" id="faceWidthResult" style="color: #a855f7; text-shadow: 0 0 20px rgba(168, 85, 247, 0.4);">-- cm</span>
+                                <span class="sub-value">左側顴骨 - 右側顴骨</span>
+                            </div>
+                            <div class="result-item">
+                                <span class="label">比例尺 (基於虹膜 11.7mm)</span>
+                                <span class="sub-value" id="pixelScaleResult">-- px / mm</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="tab-shape" class="tab-content" style="display: none;">
+                        <div class="result-card" style="background: rgba(59, 130, 246, 0.05); border-color: rgba(59, 130, 246, 0.3);">
+                            <div class="result-item">
+                                <span class="label" style="color: #60a5fa;">自動臉型判定</span>
+                                <span class="value" id="faceShapeResult" style="font-size: 2rem; color: #60a5fa; text-shadow: 0 0 15px rgba(96, 165, 250, 0.3);">--</span>
+                                <span class="sub-value" id="faceShapeDesc" style="margin-top: 0.5rem; line-height: 1.5; color: #e2e8f0;">等待分析...</span>
+                                
+                                <div id="hairstyleRecommendations" style="display: none; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid rgba(255,255,255,0.1);">
+                                    <div style="margin-bottom: 1rem; display: flex; gap: 1rem; background: rgba(0,0,0,0.2); padding: 0.5rem; border-radius: 8px;">
+                                        <label style="color: white; cursor: pointer; display: flex; align-items: center; gap: 0.5rem;">
+                                            <input type="radio" name="genderToggle" value="female" checked> 👩 女生髮型
+                                        </label>
+                                        <label style="color: white; cursor: pointer; display: flex; align-items: center; gap: 0.5rem;">
+                                            <input type="radio" name="genderToggle" value="male"> 👨 男生髮型
+                                        </label>
+                                    </div>
+                                    <h3 style="color: #34d399; font-size: 1rem; margin-bottom: 0.5rem;">✅ 適合髮型</h3>
+                                    <ul id="suitableHairstyles" style="color: #e2e8f0; font-size: 0.9rem; padding-left: 1.5rem; margin-bottom: 1rem; line-height: 1.6;"></ul>
+                                    
+                                    <h3 id="avoidHairstylesTitle" style="color: #f87171; font-size: 1rem; margin-bottom: 0.5rem;">❌ 應避免髮型</h3>
+                                    <ul id="avoidHairstyles" style="color: #e2e8f0; font-size: 0.9rem; padding-left: 1.5rem; margin-bottom: 0; line-height: 1.6;"></ul>
+                                </div>
+                                
+                                <span class="sub-value" id="faceShapeDebug" style="margin-top: 1rem; font-size: 0.8rem; color: rgba(255,255,255,0.3);"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="actions">
+                        <button id="resetBtn" class="btn btn-secondary">重新上傳</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script type="module" src="main.js?v=18"></script>
+</body>
+</html>
